@@ -51,6 +51,7 @@ nav:
   - Servidor Ubuntu:
     - Shiny & RStudio: ubuntu-server/shiny-rstudio.md
     - Open WebUI & Ollama: ubuntu-server/open-webui-ollama.md
+    - DocuSeal: ubuntu-server/docuseal.md
     - UPS (apcupsd): ubuntu-server/apcupsd.md
   - Syncthing:
     - Configuración: syncthing/configuracion.md
