@@ -1,4 +1,4 @@
-name: Deploy MkDocs to GitHub Pages
+name: Deploy Zensical to GitHub Pages
 
 on:
   push:
@@ -17,4 +17,6 @@ jobs:
         with:
           python-version: '3.x'
       - run: pip install -r requirements.txt
-      - run: mkdocs gh-deploy --force
+      - run: zensical build --clean
+      # Publica la carpeta site/ en la rama gh-pages
+      - run: ghp-import --no-jekyll --push --force site
