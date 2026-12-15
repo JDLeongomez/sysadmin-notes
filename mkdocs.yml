@@ -49,9 +49,11 @@ nav:
     - Hyprland multimonitor: cachyos/hyprland-multimonitor.md
     - Tauon Music Box: cachyos/tauon.md
   - Servidor Ubuntu:
+    - General: ubuntu-server/general.md
     - Shiny & RStudio: ubuntu-server/shiny-rstudio.md
     - Open WebUI & Ollama: ubuntu-server/open-webui-ollama.md
     - DocuSeal: ubuntu-server/docuseal.md
+    - Stirling-PDF: ubuntu-server/stirling-pdf.md
     - UPS (apcupsd): ubuntu-server/apcupsd.md
   - Syncthing:
     - Configuración: syncthing/configuracion.md

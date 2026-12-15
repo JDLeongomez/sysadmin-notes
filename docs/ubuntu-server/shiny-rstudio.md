@@ -6,121 +6,135 @@ icon: simple/rstudioide
 
 ![RStudio](../assets/logos/rstudio.svg){ width="64" align="right" } ![R](../assets/logos/r.svg){ width="64" align="right" }
 
-Referencia: <https://www.digitalocean.com/community/tutorials/how-to-set-up-shiny-server-on-ubuntu-20-04>
+Shiny Server publica las apps Shiny; RStudio Server da acceso a RStudio desde el navegador. Los
+dos están instalados directamente en el sistema (paquetes `.deb` de Posit), no en Docker, y
+usan el mismo R del sistema.
 
-## 1. Servidor completo
+Referencias:
+
+- Shiny Server: <https://docs.posit.co/shiny-server/>
+- RStudio Server: <https://docs.posit.co/ide/server-pro/> (la mayoría aplica también a la versión libre)
+
+## 1. Cómo está instalado
+
+| Elemento | Shiny Server | RStudio Server |
+| --- | --- | --- |
+| Servicio | `shiny-server` | `rstudio-server` |
+| Puerto | `3838` | `8787` |
+| Configuración | `/etc/shiny-server/shiny-server.conf` | `/etc/rstudio/rserver.conf` |
+| Registros | `/var/log/shiny-server/` | `journalctl -u rstudio-server` |
+| Apps / archivos | `/srv/shiny-server/` | Carpeta personal de cada usuario |
+| Corre como | Usuario `shiny` | El usuario que inicia sesión |
+
+Los paquetes de R instalados como `root` quedan disponibles para los dos: Shiny Server los
+necesita así, porque el usuario `shiny` no tiene biblioteca propia.
+
+## 2. Uso diario
 
 ```bash
-# Reiniciar
-sudo shutdown -r now
+# Estado
+systemctl status shiny-server --no-pager
+systemctl status rstudio-server --no-pager
 
-# Apagar
-sudo poweroff
-# o bien:
-sudo shutdown -h now
+# Reiniciar (también: start, stop)
+sudo systemctl restart shiny-server
+sudo systemctl restart rstudio-server
+
+# Comprobar que responden en el servidor
+curl -I http://localhost:3838
+curl -I http://localhost:8787
 ```
 
-## 2. Shiny Server
+Hay que reiniciar Shiny Server después de cambiar `shiny-server.conf`. Para que una app tome
+los cambios del código no hace falta: basta con recargarla en el navegador.
+
+## 3. Paquetes de R
+
+Instalar y actualizar siempre como `root`, para que Shiny Server los vea.
 
 ```bash
-# Iniciar
-sudo systemctl start shiny-server
-
-# Detener
-sudo systemctl stop shiny-server
-
-# Instalar paquete (ejemplo: shiny)
-sudo su - -c "R -e \"install.packages('shiny', repos='http://cran.rstudio.com/')\""
+# Instalar un paquete (ejemplo: shiny)
+sudo su - -c "R -e \"install.packages('shiny', repos='https://cran.rstudio.com/')\""
 
 # Actualizar todos los paquetes
-sudo su - -c "R -e \"update.packages(repos='http://cran.rstudio.com/')\""
+sudo su - -c "R -e \"update.packages(ask = FALSE, repos='https://cran.rstudio.com/')\""
 
 # Alternativa si el anterior falla
-sudo su - -c "R -e \"update.packages(oldPkgs = old.packages(), ask = FALSE, repos='http://cran.rstudio.com/')\""
-```
+sudo su - -c "R -e \"update.packages(oldPkgs = old.packages(), ask = FALSE, repos='https://cran.rstudio.com/')\""
 
-### 2.1 Gestión de apps
-
-```bash
-# Carpeta de apps Shiny
-cd /srv/shiny-server
-
-# Descargar carpeta del servidor al PC local (ejecutar en el PC local, no en el servidor)
-scp -r jdlsvr:/srv/shiny-server/Palabras_SS ~/Palabras_SS
-
-# Git clone de una app
-sudo git clone https://github.com/JDLeongomez/ProbDnD
-
-# Git pull (desde el directorio del proyecto)
-sudo git pull
-
-# Pull de todos los repos en un directorio
-ls | sudo xargs -I{} git -C {} pull
-
-# Resetear al estado remoto (descartar cambios locales)
-sudo git fetch
-sudo git reset --hard HEAD
-sudo git merge '@{u}'
-
-# Eliminar directorio completamente (cuidado)
-sudo rm -rf nombre-carpeta
-```
-
-### 2.2 Permisos de archivos de datos
-
-```bash
-# Dar propiedad al usuario 'shiny' para que pueda escribir datos
-cd Data
-sudo chown shiny Dominancia_Prestigio.csv
-```
-
-### 2.3 R en el servidor
-
-```bash
+# Abrir una consola de R como root (para instalar varios paquetes o probar)
 sudo -i R
 ```
 
-## 3. RStudio Server
+Si un paquete no compila, casi siempre falta una librería del sistema: ver
+[dependencias del sistema](#62-dependencias-del-sistema).
 
-Puerto: **8787**
+## 4. Apps Shiny
 
-```bash
-# Reiniciar (también válido: stop, start)
-sudo service rstudio-server restart
-```
-
-### 3.1 Usuarios
-
-Los usuarios de RStudio Server son usuarios del sistema. Para verlos, crearlos, cambiar su
-contraseña o eliminarlos, ver [Comandos de Linux → Usuarios y grupos](../linux/comandos.md#7-usuarios-y-grupos).
+Cada app es una carpeta dentro de `/srv/shiny-server/` y se abre en
+`http://<servidor>:3838/<nombre-carpeta>/`. Casi todas son repositorios de GitHub.
 
 ```bash
-# Crear usuario (con carpeta personal y bash) y asignarle contraseña
-sudo useradd -m -s /bin/bash nombre_usuario
-sudo passwd nombre_usuario
+cd /srv/shiny-server
+
+# Añadir una app desde GitHub
+sudo git clone https://github.com/JDLeongomez/ProbDnD
+
+# Actualizar una app (desde su carpeta)
+sudo git pull
+
+# Actualizar todas las apps
+ls | sudo xargs -I{} git -C {} pull
+
+# Descartar los cambios locales y dejar una app igual que en GitHub (desde su carpeta)
+sudo git fetch
+sudo git reset --hard '@{u}'
 ```
 
-## 4. Monitoreo y red
+Descargar una app del servidor al PC (ejecutar en el PC, no en el servidor):
 
 ```bash
-# Monitor de recursos
-btop
-
-# IP local
-# 192.168.1.17
-
-# IP pública
-curl -4 icanhazip.com
+scp -r jdlsvr:/srv/shiny-server/Palabras_SS ~/Palabras_SS
 ```
 
-## 5. Pantalla de login (monitor principal)
+### 4.1 Apps que guardan datos
 
-Si el login aparece en el monitor incorrecto, copiar la configuración de monitores y reiniciar:
+Las apps corren como el usuario `shiny`, así que solo pueden escribir en archivos o carpetas que
+sean suyos:
 
 ```bash
-sudo cp ~/.config/monitors.xml /var/lib/gdm3/.config/
-sudo reboot
+# Un archivo
+sudo chown shiny /srv/shiny-server/<app>/Data/Dominancia_Prestigio.csv
+
+# Una carpeta completa
+sudo chown -R shiny:shiny /srv/shiny-server/<app>/Data
 ```
+
+Ojo: `git pull` o `git reset --hard` pueden sobrescribir esos archivos si también están en el
+repositorio.
+
+### 4.2 Cuando una app no carga
+
+1. Revisar el registro de la app en `/var/log/shiny-server/`. Hay un archivo por cada vez que
+   arranca, con el nombre de la app al principio:
+
+    ```bash
+    ls -t /var/log/shiny-server/ | head
+    sudo tail -n 50 /var/log/shiny-server/<archivo>.log
+    ```
+
+2. Las causas más comunes: falta un paquete de R ([instalarlo como root](#3-paquetes-de-r)), o la
+   app intenta escribir en un archivo que no es de `shiny` ([ver arriba](#41-apps-que-guardan-datos)).
+
+Si la app termina sin error, Shiny Server borra su registro. Para conservarlos todos, añadir
+`preserve_logs true;` al principio de `shiny-server.conf` y reiniciar el servicio (quitarlo
+después: los registros se acumulan).
+
+## 5. Usuarios de RStudio Server
+
+Los usuarios de RStudio Server son los usuarios del sistema: cualquiera con cuenta en el servidor
+puede entrar con su usuario y contraseña. Para crearlos, cambiar su contraseña o eliminarlos, ver
+[Comandos de Linux → Usuarios y grupos](../linux/comandos.md#7-usuarios-y-grupos).
 
 ## 6. Instalación en un servidor nuevo
 
@@ -130,11 +144,12 @@ instalar, consultar la versión actual en la página de Posit.
 ### 6.1 R
 
 ```bash
-sudo apt-get install r-base
-sudo apt-get install r-base-dev
+sudo apt-get install r-base r-base-dev
 ```
 
-### 6.2 Dependencias del sistema para compilar paquetes de R
+### 6.2 Dependencias del sistema
+
+Librerías que necesitan algunos paquetes de R para compilar:
 
 ```bash
 sudo nala install cmake libharfbuzz-dev libfribidi-dev libxml2-dev \
@@ -155,25 +170,17 @@ sudo gdebi rstudio-server-2024.09.0-375-amd64.deb
 
 ### 6.4 Shiny Server
 
+Instrucciones actualizadas: <https://posit.co/download/shiny-server/>
+
 ```bash
+# Antes, instalar el paquete shiny como root (ver la sección 3)
 sudo apt-get install gdebi-core
 wget https://download3.rstudio.org/ubuntu-18.04/x86_64/shiny-server-1.5.22.1017-amd64.deb
 sudo gdebi shiny-server-1.5.22.1017-amd64.deb
 
-# Verificar que está escuchando (puerto 3838)
+# Verificar que está escuchando
 sudo ss -plut | grep -i shiny
 
+# Abrir el puerto en el cortafuegos
 sudo ufw allow 3838
-```
-
-### 6.5 Cloudflare Tunnel (si se usa)
-
-```bash
-# Verificar que el servicio de Cloudflare está activo
-systemctl status cloudflared
-
-# Si no funciona, desinstalar y volver a instalar el servicio
-sudo cloudflared service uninstall
-# Copiar el comando con el token desde el panel de Cloudflare
-sudo cloudflared service install <token>
 ```

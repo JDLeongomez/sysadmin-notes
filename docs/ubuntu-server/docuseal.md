@@ -29,7 +29,12 @@ Navegador → Cloudflare (HTTPS) → cloudflared (servidor) → localhost:3001 �
 
 La dirección pública se consulta en el panel de Cloudflare, en las rutas del túnel. Para revisar
 el servicio `cloudflared`, ver
-[Cloudflare Tunnel](shiny-rstudio.md#65-cloudflare-tunnel-si-se-usa).
+[Cloudflare Tunnel](general.md#2-cloudflare-tunnel).
+
+!!! danger "No poner Cloudflare Access en DocuSeal"
+    A diferencia de [Stirling-PDF](stirling-pdf.md), DocuSeal **no** debe ir detrás de
+    Cloudflare Access: las personas que firman abren los enlaces que reciben por email sin tener
+    cuenta, y Access les bloquearía el paso. La protección la da el login propio de DocuSeal.
 
 !!! warning "Los datos están en `docuseal-data/`"
     El contenedor es desechable: se puede borrar y recrear sin perder nada, siempre que se
